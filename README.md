@@ -1,26 +1,14 @@
-﻿# Crédit Retail Maroc
+# Crédit Retail Maroc
 
-**Simulateur de risque de crédit à 12 mois** · Master Finance digitale et IA
+[**Accéder au simulateur en ligne →**](https://nasjoun.github.io/credit-retail/) · [Analyse complète](Analyse.ipynb) · [Code d’entraînement](entrainer.py)
 
-À partir de sept informations sur un demandeur fictif, l’application estime la probabilité d’un impayé dans les douze prochains mois. Elle affiche ensuite un avis commercial et les tranches utilisées par la régression logistique.
+Ce projet de Master Finance digitale et IA étudie le risque d’impayé à douze mois sur **1 500 demandes de crédit synthétiques**. Une régression logistique estime la probabilité de défaut de chaque profil. Le simulateur traduit cette estimation en avis commercial et affiche les tranches retenues pour chaque variable.
 
-> Projet universitaire sur 1 500 dossiers synthétiques. Utilisez uniquement des profils fictifs. Les seuils illustrent une politique de décision simulée et ne constituent pas des règles bancaires.
+## Exemple de simulation
 
-## Essayer le simulateur
+Pour le profil « Intermédiaire », le modèle estime une probabilité d’impayé de **11,91 %**. L’avis proposé est une **étude manuelle**. Si le salaire mensuel passe de 16 000 à 26 000 DH, toutes les autres caractéristiques restant identiques, la probabilité estimée tombe à **1,42 %**. Ce changement illustre l’effet du découpage en tranches dans le modèle. Il ne démontre pas de lien causal.
 
-[Ouvrir le simulateur](https://nasjoun.github.io/credit-retail/) Pour une démonstration hors ligne, téléchargez le dépôt, décompressez-le et ouvrez `docs/index.html` dans un navigateur. Gardez les trois fichiers du dossier `docs` ensemble. Aucun serveur ni environnement Python n’est nécessaire pour la démo.
-
-1. Choisissez **Profil intermédiaire**. L’écran affiche **11,91 %** et **Étude manuelle**.
-2. Modifiez le salaire mensuel de 16 000 à 26 000 DH, puis cliquez sur **Calculer l’avis**. Observez le changement de tranche et de probabilité.
-3. Choisissez **Salaire hors modèle**. Sous 4 000 DH, le jeu d’apprentissage ne contient aucun exemple. L’application demande une étude manuelle sans afficher de probabilité.
-
-Les calculs s’effectuent dans le navigateur. L’application n’enregistre ni ne transmet les valeurs saisies.
-
-## Du modèle à la décision
-
-Le modèle apprend sur **1 050 dossiers**. Les **450 autres** servent à évaluer ses résultats. La séparation conserve la proportion de défauts dans chaque groupe, avec `random_state=42`.
-
-Les seuils commerciaux s’appliquent à la probabilité avant arrondi. Le tableau compare les avis simulés aux impayés réellement présents dans les données de test.
+## Résultats sur les 450 dossiers de test
 
 | Probabilité estimée | Avis simulé | Dossiers | Impayés | Taux observé |
 |---|---|---:|---:|---:|
@@ -29,43 +17,29 @@ Les seuils commerciaux s’appliquent à la probabilité avant arrondi. Le table
 | 20 % ou plus | Défavorable | 64 | 31 | 48,44 % |
 | **Ensemble** | | **450** | **49** | **10,89 %** |
 
-La probabilité moyenne estimée atteint **9,66 %**, soit 1,23 point sous le taux observé. Parmi les 64 dossiers classés défavorables, 33 n’ont pas connu d’impayé. Un avis défavorable signale donc un risque élevé sans prédire avec certitude le comportement d’une personne.
+La fréquence des impayés augmente avec le niveau de risque estimé. Le modèle sous-estime toutefois le taux global de **1,23 point**. La probabilité moyenne prédite atteint 9,66 %, contre 10,89 % observés.
 
-## Comment les variables sont choisies
+## Méthode
 
-Pour chaque variable, on compare les taux de défaut des classes comptant au moins 30 dossiers d’apprentissage. On conserve la variable si l’écart entre le taux le plus élevé et le plus faible atteint 8 points de pourcentage. Ce critère descriptif est un choix pédagogique.
+- **Échantillonnage.** Une partition stratifiée réserve 1 050 dossiers à l’apprentissage et 450 au test (`random_state=42`).
+- **Sélection.** Sur l’échantillon d’apprentissage, les taux de défaut sont comparés entre tranches comptant au moins 30 dossiers. Le seuil descriptif de 8 points d’écart retient sept variables sur huit. L’âge est écarté avec un écart de 2,34 points.
+- **Classification.** Le salaire, l’endettement, la note Creditinfo, les retards, les rejets de prélèvement, le solde moyen et l’ancienneté professionnelle sont regroupés en classes puis encodés en indicateurs binaires. La régression logistique estime la probabilité de la classe `Defaut_12M = 1`.
 
-L’écart atteint 31,94 points pour le salaire et 2,34 points pour l’âge. Le formulaire retient le salaire, l’endettement, la note Creditinfo, les retards de paiement, les rejets de prélèvement, le solde moyen et l’ancienneté professionnelle.
+## Fonctionnement et limites
 
-Chaque classe devient un indicateur binaire. Python entraîne la régression logistique et exporte ses coefficients dans `docs/modele.js`. Le navigateur utilise ces coefficients pour calculer la probabilité de la classe `Defaut_12M = 1`.
+Le [simulateur](docs/index.html) utilise les [coefficients exportés](docs/modele.js) par Python. Le [calcul JavaScript](docs/calcul.js) s’exécute dans le navigateur, sans transmission ni enregistrement des saisies. GitHub Pages héberge l’interface statique.
 
-## Reproduire les résultats
+Aucun dossier d’apprentissage ne présente un salaire inférieur à 4 000 DH. Dans ce cas, le simulateur propose un examen manuel sans calculer de probabilité.
 
-Pour la version complète du projet, utiliser Python 3.12 et exécuter depuis la racine du dépôt les commandes suivantes.
+> Cette démonstration universitaire utilise des données fictives et des seuils illustratifs. Elle ne convient pas à une décision réelle d’octroi de crédit.
+
+## Reproductibilité
+
+Environnement de référence sous Python 3.12, avec le [jeu de données synthétiques](credit_scoring_data_maroc.csv) fourni dans le dépôt.
 
 ```bash
 python -m pip install -r requirements.txt
 python entrainer.py
 ```
 
-Le script lit `credit_scoring_data_maroc.csv`, régénère `classes.csv` et `docs/modele.js`, puis vérifie les probabilités obtenues à partir des coefficients exportés. Le script facultatif `generer_dataset.py` remplace le CSV s’il est exécuté.
-
-| Fichier | Contenu |
-|---|---|
-| `Analyse.ipynb` | Étapes de l’analyse et résultats enregistrés |
-| `classes.csv` | Effectifs et taux de défaut par tranche |
-| `docs/index.html` | Interface du simulateur |
-| `docs/calcul.js` | Calcul de la probabilité et attribution de l’avis |
-| `docs/modele.js` | Bornes, coefficients et seuils |
-
-## Publier sur GitHub Pages
-
-1. Placer ce `README.md` à la racine du dépôt et le dossier `docs` sur la branche `main`. Pour publier seulement la démo, ces éléments suffisent. Si vous utilisez une archive ZIP, décompressez-la avant l’envoi.
-2. Dans **Settings → Pages → Build and deployment**, choisir **Deploy from a branch**.
-3. Sélectionner **main** et **/docs**, puis cliquer sur **Save**.
-4. Après le déploiement, ouvrir **Visit site** et tester le profil intermédiaire. Ajouter l’adresse obtenue dans **About → Website** pour rendre la démo accessible depuis le dépôt.
-
-Les coefficients sont visibles dans le site publié. Dans un dépôt public, les fichiers hors de `docs` restent également consultables, y compris le rapport nominatif si vous l’ajoutez.
-
-[Documentation officielle de GitHub Pages](https://docs.github.com/fr/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
+Le script régénère le [tableau des taux par classe](classes.csv) et les paramètres du simulateur, puis vérifie les probabilités obtenues à partir des coefficients exportés.
