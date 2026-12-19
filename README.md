@@ -1,6 +1,6 @@
 # Crédit Retail Maroc
 
-[**Accéder au simulateur en ligne →**](https://nasjoun.github.io/credit-retail/) · [Analyse complète](Analyse.ipynb) · [Code d’entraînement](entrainer.py)
+[**Accéder au simulateur en ligne →**](https://nasjoun.github.io/credit-retail/) · [**Tableau de bord**](https://nasjoun.github.io/credit-retail/#performance) · [Analyse complète](Analyse.ipynb) · [Code d’entraînement](entrainer.py)
 
 Ce projet de Master Finance digitale et IA étudie le risque d’impayé à douze mois sur **1 500 demandes de crédit synthétiques**. Une régression logistique estime la probabilité de défaut de chaque profil. Le simulateur traduit cette estimation en avis commercial et affiche les tranches retenues pour chaque variable.
 
@@ -18,6 +18,30 @@ Pour le profil « Intermédiaire », le modèle estime une probabilité d’impa
 | **Ensemble** | | **450** | **49** | **10,89 %** |
 
 La fréquence des impayés augmente avec le niveau de risque estimé. Le modèle sous-estime toutefois le taux global de **1,23 point**. La probabilité moyenne prédite atteint 9,66 %, contre 10,89 % observés.
+
+### Détection du défaut à deux seuils
+
+Le [tableau de bord interactif](https://nasjoun.github.io/credit-retail/#performance) compare les matrices de confusion, affiche la courbe ROC et détaille les impayés par avis commercial. Changer le seuil d’analyse ne modifie pas le simulateur.
+
+| Indicateur | Seuil de 20 % | Seuil de 50 % |
+|---|---:|---:|
+| Défauts détectés / 49 | 31 | 13 |
+| Fausses alertes / 401 | 33 | 1 |
+| Précision | 48,44 % | 92,86 % |
+| Rappel | 63,27 % | 26,53 % |
+| Spécificité | 91,77 % | 99,75 % |
+| Score F1 | 54,87 % | 41,27 % |
+| Exactitude | 88,67 % | 91,78 % |
+| Exactitude équilibrée | 77,52 % | 63,14 % |
+| Valeur prédictive négative | 95,34 % | 91,74 % |
+| Taux de faux positifs | 8,23 % | 0,25 % |
+| Taux de faux négatifs | 36,73 % | 73,47 % |
+
+Passer de 50 % à 20 % permet de détecter **18 impayés supplémentaires** et entraîne **32 fausses alertes supplémentaires**. Les avis intermédiaires restent sous le seuil de 20 %. Les données ne permettent pas de chiffrer le coût de cet arbitrage.
+
+Sur l’ensemble du test, l’**AUC ROC atteint 0,9210**, la précision moyenne (AP) **65,79 %** et le score de Brier **0,0618**. Ces trois mesures sont indépendantes du seuil sélectionné.
+
+[Graphiques et calculs dans le notebook](Analyse.ipynb) · [Indicateurs au format CSV](indicateurs.csv)
 
 ## Méthode
 
@@ -39,7 +63,7 @@ Environnement de référence sous Python 3.12, avec le [jeu de données synthét
 
 ```bash
 python -m pip install -r requirements.txt
-python entrainer.py
+python evaluation.py
 ```
 
-Le script régénère le [tableau des taux par classe](classes.csv) et les paramètres du simulateur, puis vérifie les probabilités obtenues à partir des coefficients exportés.
+Le [script d’évaluation](evaluation.py) exécute l’entraînement, vérifie les probabilités exportées et génère les trois graphiques PNG, le fichier CSV des indicateurs et les [statistiques agrégées du tableau de bord](docs/performance.js). Le notebook contient également les graphiques et leurs interprétations.
