@@ -1,0 +1,32 @@
+﻿<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crédit Retail · Étude de dossier</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f3;color:#142e38;font:16px/1.5 system-ui}main,header{max-width:1120px;margin:auto;padding:24px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #d5dedc}b{font-size:19px}small,footer{color:#526971}h1{font-size:clamp(28px,4vw,43px);letter-spacing:-1.5px;margin:8px 0}h2{margin:0;font-size:19px}article{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin:22px 0}form,aside{padding:28px;border-radius:18px;background:white}section{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}label{font-size:14px;font-weight:600}input,select,button{font:inherit;padding:11px;border:1px solid #bdcfca;border-radius:8px;background:white;color:inherit}input{width:100%;margin-top:5px;font-size:17px;font-weight:400}button{background:#086957;color:white;font-weight:600;width:100%;cursor:pointer}aside{background:#102f3b;color:white}aside small{color:#c3dbdc}strong{font-size:46px;display:block;letter-spacing:-2px}output{color:#9fe7cd;font-weight:650;font-size:21px}ul{padding:0;font-size:13px}li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #34515a;padding:8px 0}li span{text-align:right;color:#bcdfd7}footer{font-size:14px}summary{cursor:pointer;color:#086957;font-weight:600}details{margin:18px 0}@media(max-width:780px){article{grid-template-columns:1fr}main,header{padding:16px}form,aside{padding:20px}}@media(max-width:480px){section{grid-template-columns:1fr}}
+</style>
+<header><b>Crédit Retail</b><small>Casablanca &nbsp; / &nbsp; Simulation pédagogique</small></header>
+<main><h1>Étude d’une demande de crédit</h1>Choisissez un exemple ou saisissez un profil fictif. Les calculs restent sur votre appareil.
+<article><form id="form"><nav><h2>Profil du demandeur</h2><select id="profil" aria-label="Profil fictif"><option>Dossier 253</option><option>Profil stable</option><option>Profil intermédiaire</option><option>Salaire hors modèle</option></select></nav><section id="champs"></section><button>Calculer l’avis</button></form>
+<aside aria-live="polite" id="resultat"></aside></article>
+<details><summary>Comment lire la décision ?</summary><p>La régression logistique estime la probabilité d’un impayé dans les 12 mois. En dessous de 5 %, l’avis est favorable. De 5 % inclus à 20 % exclus, le dossier passe en étude. À partir de 20 %, l’avis est défavorable. Ces seuils illustratifs s’appliquent avant arrondi. Sous 4 000 DH, aucun exemple ne permet une estimation.</p></details>
+<footer>Master Finance digitale et IA · Données synthétiques · Aucun octroi réel de crédit.</footer></main>
+<script src="modele.js"></script><script src="calcul.js"></script>
+<script>
+const el=id=>document.getElementById(id), form=el('form'), profil=el('profil'), zone=el('resultat')
+const exemples=[[4661,63.21,657,3,1,-9346,268],[32000,22,757,0,0,31000,160],[16000,38,610,0,0,13000,80],[3500,25,600,0,0,500,38]]
+const inputs=Object.values(modele.champs).map(([nom,min,max])=>{
+ const label=document.createElement('label'), input=document.createElement('input')
+ label.textContent=nom
+ Object.assign(input,{type:'number',min,max,step:nom.includes('%')?'any':'1',required:true})
+ label.append(input);el('champs').append(label);return input
+})
+function afficher(){
+ const r=calculer(inputs.map(i=>i.valueAsNumber))
+ zone.innerHTML='<small>Probabilité d’impayé à 12 mois</small><strong>'+(r.p===null?'Non estimée':r.p.toLocaleString('fr-FR',{style:'percent',minimumFractionDigits:2}))+'</strong><output>'+r.avis+'</output>'+(r.p===null?'<p>Aucun salaire inférieur à 4 000 DH dans l’apprentissage.</p>':'<p>Classes utilisées par le modèle</p><ul>'+r.classes.map(([n,c])=>'<li>'+n+'<span>'+c+'</span></li>').join('')+'</ul>')
+}
+function charger(){inputs.forEach((e,i)=>e.value=exemples[profil.selectedIndex][i]);afficher()}
+profil.onchange=charger
+inputs.forEach(e=>e.oninput=()=>{profil.selectedIndex=-1;zone.textContent='Profil modifié. Recalculez l’avis.'})
+form.onsubmit=e=>{e.preventDefault();afficher();if(innerWidth<781)zone.scrollIntoView({behavior:'smooth'})}
+charger()
+</script></html>
