@@ -1,0 +1,21 @@
+﻿Champ;Variable;Débuts des tranches suivantes;IV;Chi2;ddl;Minimum_attendu;p;p_8;p_20;Statut;Justification
+Age;Âge (ans);[27, 59];0,00824181297152628;0,7311082784632046;2;13,146666666666667;0,6938120758431785;1,0;1,0;Écartée;Âge demandé dans le cas, écart inférieur à huit points.
+Salaire_Mensuel_DH;Salaire mensuel (DH);[4000, 10000, 25001];1,1560975023391102;119,97641467949794;2;13,367619047619048;8,860384589700025e-27;7,08830767176002e-26;1,772076917940005e-25;Retenue;Mesure du revenu.
+Ratio_Endettement_Brut;Endettement (%);[30, 45];0,20492062109843587;19,240195830091537;2;32,48;6,638111762468731e-05;0,0005310489409974985;0,001327622352493746;Retenue;Poids relatif des engagements.
+Score_Creditinfo_Externe;Note Creditinfo;[500, 700];0,47851277832235267;42,96197869795459;2;30,16;4,687322767412967e-10;3,749858213930373e-09;9,374645534825932e-09;Retenue;Historique de crédit externe résumé.
+Nb_Retards_30j_Bureau;Retards de 30 jours;[1, 2];0,1729567983262231;21,720260366903602;2;9,16952380952381;1,9209027955025913e-05;0,0001536722236402073;0,0003841805591005183;Retenue;Retards de remboursement.
+Nb_Rejets_Prelevement_3M;Rejets sur 3 mois;[1, 2];0,11550628322839485;13,402830437811378;2;12,373333333333333;0,0012291711249588888;0,00983336899967111;0,024583422499177776;Retenue;Tensions de trésorerie récentes.
+Solde_Moyen_3M_DH;Solde moyen sur 3 mois (DH);[0, 20000];0,21123263121457886;24,048024484367897;2;18,11809523809524;5,9984332838991845e-06;4,7987466271193476e-05;0,00011996866567798368;Retenue;Liquidité moyenne du compte.
+Anciennete_Prof_Mois;Ancienneté (mois);[36, 120];0,0969791394789894;10,237829631498483;2;13,92;0,005982511500963511;0,04786009200770809;0,11965023001927022;Retenue;Stabilité de l’emploi.
+Epargne_Dispo_DH;Épargne disponible;[20000, 40000, 60000, 80000];0,1607195717997564;18,52349775440343;4;20,99047619047619;0,0009747538346585817;;0,019495076693171635;Hors formulaire;Solvabilité complémentaire, à vérifier avec le solde.
+Nb_Credits_Actifs_Autres_Banques;Crédits externes;[1, 2, 3];0,1364565357830375;15,32054148552557;3;11,379047619047618;0,0015622365989895518;;0,031244731979791038;Hors formulaire;Complète le ratio d’endettement par un comptage.
+Statut_Prof;Statut professionnel;Modalités originales;0,14945139493678644;14,53009561471436;3;12,483809523809525;0,002265607532465347;;0,045312150649306944;Hors formulaire;Catégorie à harmoniser avec les justificatifs professionnels.
+Incidents_Cheques_BAM;Incidents de chèques;Modalités originales;0,10112985097016015;14,042427508283305;1;6,96;0,00017873207786741962;;0,003574641557348392;Hors formulaire;Signal rare à contextualiser avant automatisation.
+Taux_Utilisation_Decouvert;Utilisation du découvert;[0.3, 0.6, 0.9, 1.0];0,033856974083291864;3,4283927932919913;4;6,96;0,4888495656351234;;1,0;Hors formulaire;Nécessite une limite de découvert connue et comparable.
+Anciennete_Relation_Banque_Ans;Relation bancaire;[5, 10, 15];0,09980020811151685;9,780496650163716;3;25,52;0,020527174895952634;;0,41054349791905265;Hors formulaire;Historique indisponible pour un nouveau client.
+Secteur_Activite;Secteur d’activité;Modalités originales;0,03152026931521864;3,5749961096205274;4;14,140952380952381;0,4665670141999245;;1,0;Hors formulaire;Exposition sectorielle indirecte, à étudier séparément.
+Canal_Acquisition;Canal d’acquisition;Modalités originales;0,008965804175283958;0,9628710837596476;2;38,224761904761905;0,6178957396160485;;1,0;Hors formulaire;Processus commercial, sans mesure directe de solvabilité.
+Region_Maroc;Région;Modalités originales;0,016052893914977454;1,701194040277177;4;19,996190476190478;0,7905007136730909;;1,0;Hors formulaire;Écartée par prudence face au risque de discrimination géographique.
+Civilite;Civilité;Modalités originales;0,00011483741236891321;0,011593072533415846;1;56,45333333333333;0,9142565701719764;;1,0;Hors formulaire;Attribut personnel écarté pour limiter le risque de discrimination.
+Nb_Enfants_A_Charge;Enfants à charge;[1, 2, 3];0,010933716073925627;1,125258418379255;3;21,100952380952382;0,7709803642385736;;1,0;Hors formulaire;Le nombre ne mesure pas les charges monétaires réelles.
+Type_Carte_Bancaire;Type de carte;Modalités originales;0,02512786994771434;2,5524520711551344;2;37,34095238095238;0,27908858584227086;;1,0;Hors formulaire;Produit commercial dépendant des pratiques de la banque.

@@ -49,6 +49,12 @@ Sur l’ensemble du test, l’**AUC ROC atteint 0,9210**, la précision moyenne 
 - **Sélection.** Sur l’échantillon d’apprentissage, les taux de défaut sont comparés entre tranches comptant au moins 30 dossiers. Le seuil descriptif de 8 points d’écart retient sept variables sur huit. L’âge est écarté avec un écart de 2,34 points.
 - **Classification.** Le salaire, l’endettement, la note Creditinfo, les retards, les rejets de prélèvement, le solde moyen et l’ancienneté professionnelle sont regroupés en classes puis encodés en indicateurs binaires. La régression logistique estime la probabilité de la classe `Defaut_12M = 1`.
 
+### Pourquoi huit candidates sur vingt ?
+
+Le formulaire initial couvre le revenu et l’âge du cas pédagogique, la capacité de remboursement (endettement, solde), la stabilité professionnelle et les antécédents de paiement (note externe, retards et rejets). Ce périmètre de démonstration est un choix de conception. Il ne résulte pas d’un classement des vingt IV.
+
+L’[audit des 20 variables](audit_20.csv) documente les tranches, les tests et les motifs d’exclusion. Sur les huit candidates, l’ancienneté a une p ajustée de 0,0479. Avec Bonferroni sur les vingt variables, elle passe à 0,1197. Son maintien tient au critère descriptif des huit points. L’épargne, les crédits externes, le statut professionnel et les incidents de chèques restent associés au défaut après correction sur vingt tests. L’IV dépend du découpage choisi.
+
 ### Vérifications statistiques sur les 1 050 dossiers d’apprentissage
 
 Le seuil de 8 points est un choix descriptif. Trois contrôles complémentaires étayent la sélection, sans réentraîner le modèle sur le test.
@@ -58,6 +64,17 @@ Le seuil de 8 points est un choix descriptif. Trois contrôles complémentaires 
 - **Corrélations de Spearman.** Sur les huit variables brutes, le maximum de |ρ| atteint 0,0825 (âge et note Creditinfo). De faibles corrélations par paires n’excluent pas toute redondance.
 
 [Classes et WoE](classes.csv) · [Tests et IV](selection.csv) · [Corrélations](correlations.csv)
+
+### Stabilité sur les 1 050 dossiers d’apprentissage
+
+Dans chaque [pli stratifié](validation_5_plis.csv), la sélection par écart de taux, l’encodage et l’ajustement sont refaits sur 840 observations, puis évalués sur 210. Les bornes sont fixes. Les six variables autres que l’âge et l’ancienneté passent le critère dans les cinq plis. L’âge n’est jamais retenu, l’ancienneté l’est trois fois.
+
+| Procédure | AUC moyenne | Écart-type entre plis |
+|---|---:|---:|
+| Sélection parmi les huit candidates | 0,8838 | 0,0248 |
+| Même sélection et quatre variables supplémentaires | 0,9217 | 0,0160 |
+
+L’ajout conjoint de l’épargne, des crédits externes, du statut professionnel et des incidents de chèques améliore les cinq résultats. Ces quatre variables sont issues d’une analyse antérieure du même portefeuille. Le gain de 0,0379 reste exploratoire et doit être confirmé sur de nouvelles données. Le modèle en ligne conserve ses sept entrées et son AUC de test de 0,9210 sur les 450 dossiers réservés. Les deux AUC proches concernent des protocoles différents.
 
 ### De la probabilité aux points
 

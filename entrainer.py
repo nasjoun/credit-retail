@@ -120,4 +120,75 @@ for prob in [.05,.11910825190795708,.20]:
 config['politique']=dict(A=A,B=B,EAD=EAD,LGD=LGD,revue=cout_revue,marge=marge)
 config['diagnostic']=json.loads(audit.to_json(orient='records',force_ascii=False,double_precision=15))
 config['rhoMax']=float(paires.abs().max())
+# %% Diagnostic complémentaire des 20 variables et validation interne
+from sklearn.model_selection import StratifiedKFold
+from sklearn.metrics import roc_auc_score
+from sklearn.preprocessing import OneHotEncoder
+# Ces règles sont fixes et le diagnostic étendu n'alimente pas le choix des huit candidates.
+autres={
+'Epargne_Dispo_DH':('Épargne disponible',[20000,40000,60000,80000],'Solvabilité complémentaire, à vérifier avec le solde.'),
+'Nb_Credits_Actifs_Autres_Banques':('Crédits externes',[1,2,3],'Complète le ratio d’endettement par un comptage.'),
+'Statut_Prof':('Statut professionnel',[],'Catégorie à harmoniser avec les justificatifs professionnels.'),
+'Incidents_Cheques_BAM':('Incidents de chèques',[],'Signal rare à contextualiser avant automatisation.'),
+'Taux_Utilisation_Decouvert':('Utilisation du découvert',[.3,.6,.9,1.0],'Nécessite une limite de découvert connue et comparable.'),
+'Anciennete_Relation_Banque_Ans':('Relation bancaire',[5,10,15],'Historique indisponible pour un nouveau client.'),
+'Secteur_Activite':('Secteur d’activité',[],'Exposition sectorielle indirecte, à étudier séparément.'),
+'Canal_Acquisition':('Canal d’acquisition',[],'Processus commercial, sans mesure directe de solvabilité.'),
+'Region_Maroc':('Région',[],'Écartée par prudence face au risque de discrimination géographique.'),
+'Civilite':('Civilité',[],'Attribut personnel écarté pour limiter le risque de discrimination.'),
+'Nb_Enfants_A_Charge':('Enfants à charge',[1,2,3],'Le nombre ne mesure pas les charges monétaires réelles.'),
+'Type_Carte_Bancaire':('Type de carte',[],'Produit commercial dépendant des pratiques de la banque.')}
+raisons=['Âge demandé dans le cas, écart inférieur à huit points.','Mesure du revenu.','Poids relatif des engagements.','Historique de crédit externe résumé.','Retards de remboursement.','Tensions de trésorerie récentes.','Liquidité moyenne du compte.','Stabilité de l’emploi.']
+def decouper(t,v):
+    if v in champs: return groupes(t,v)
+    limites=autres[v][1]
+    return np.searchsorted(limites,t[v],side='right') if limites else t[v].to_numpy()
+def diagnostic_complet(t):
+    lignes20=[]
+    assert set(t.columns)-{cible,'Client_ID'}==set(champs)|set(autres)
+    for i,v in enumerate([*champs,*autres]):
+        obs=pd.crosstab(decouper(t,v),t[cible].to_numpy()).to_numpy()
+        freq=(obs+.5)/(obs.sum(axis=0)+.5*len(obs))
+        iv20=np.sum((freq[:,0]-freq[:,1])*np.log(freq[:,0]/freq[:,1]))
+        chi,pv,ddl,att=chi2_contingency(obs,correction=False)
+        nom,lim,motif=(champs[v][0],champs[v][3],raisons[i]) if v in champs else autres[v]
+        lignes20.append([v,nom,str(lim) if lim else 'Modalités originales',iv20,chi,ddl,att.min(),pv,
+                         min(8*pv,1) if v in champs else np.nan,min(20*pv,1),
+                         'Retenue' if v in retenues else ('Écartée' if v in champs else 'Hors formulaire'),motif])
+    return pd.DataFrame(lignes20,columns=['Champ','Variable','Débuts des tranches suivantes','IV','Chi2','ddl',
+           'Minimum_attendu','p','p_8','p_20','Statut','Justification'])
+large=diagnostic_complet(train)
+assert np.allclose(large.IV.iloc[:8],audit.IV)
+exporter(large,'audit_20')
+print(large[['Variable','IV','p_8','p_20','Minimum_attendu']].round(5).to_string(index=False))
+
+# %% Sélection réestimée dans chaque pli, sans les 450 observations de test
+def verifier_stabilite(t):
+    resultats=[]
+    for pli,(ia,iv) in enumerate(StratifiedKFold(5,shuffle=True,random_state=42).split(t,t[cible]),1):
+        a,b=t.iloc[ia],t.iloc[iv]
+        choix=[]
+        for v in champs:
+            stats=a[cible].groupby(groupes(a,v)).agg(['size','mean'])
+            taux=stats.loc[stats['size']>=30,'mean']
+            if taux.max()-taux.min()>=.08: choix.append(v)
+        def mesurer(cols):
+            def X(u):return pd.DataFrame({v:decouper(u,v) for v in cols},index=u.index)
+            enc=OneHotEncoder(handle_unknown='ignore',sparse_output=False)
+            xa=enc.fit_transform(X(a))
+            xb=enc.transform(X(b))
+            reg=LogisticRegression(max_iter=1000,random_state=42).fit(xa,a[cible])
+            return roc_auc_score(b[cible],reg.predict_proba(xb)[:,1])
+        # Comparaison exploratoire sur les mêmes plis, sans changer le modèle déployé.
+        resultats.append(dict(Pli=pli,Apprentissage=len(a),Validation=len(b),Defauts=int(b[cible].sum()),
+          AUC=mesurer(choix),AUC_avec_quatre=mesurer(choix+list(autres)[:4]),
+          **{v:int(v in choix) for v in champs}))
+    return pd.DataFrame(resultats)
+plis=verifier_stabilite(train)
+exporter(plis,'validation_5_plis')
+print(plis.iloc[:,:6].round(5).to_string(index=False))
+print(plis[list(champs)].sum())
+print(plis[['AUC','AUC_avec_quatre']].agg(['mean','std']))
+config['audit20']=json.loads(large[['Variable','IV','p_8','p_20','Statut']].to_json(orient='records',force_ascii=False))
+config['validation']=json.loads(plis.to_json(orient='records'))
 Path('docs/modele.js').write_text('const modele = '+json.dumps(config,ensure_ascii=False,indent=2)+';',encoding='utf8')
