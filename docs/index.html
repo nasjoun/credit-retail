@@ -34,12 +34,20 @@ header nav,.cuts{display:flex;gap:3px;background:#e1ebe8;border-radius:11px;padd
 #dashboard a{color:#006957}
 @media(max-width:820px){.metrics{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr}.panel{padding:14px}.metrics{gap:7px}#dashboard table{font-size:13px}#dashboard small{font-size:13px}}
 @media(max-width:420px){header a{font-size:14px;padding:8px 10px}.panel{padding:10px}#dashboard table{font-size:12px}}
+#resultat .chiffres{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0 7px}
+.chiffres div{background:#234653;border-radius:10px;padding:11px}
+.chiffres b{display:block;font-size:20px}
+#resultat summary{color:#b0ecd8}#resultat li span{max-width:55%}
+#resultat li{gap:6px}#resultat li em{min-width:49px;text-align:right}
+#diagnostic{overflow:auto}#diagnostic td,#diagnostic th{padding:6px;text-align:right;border-bottom:1px solid #ccc}
+#diagnostic td:first-child,#diagnostic th:first-child{text-align:left}
 </style>
 <header><b>Crédit Retail</b><nav aria-label="Navigation principale"><a href="#simulation">Simulateur</a><a href="#performance">Performances</a></nav></header>
 <main><div id="simulation"><h1>Étude d’une demande de crédit</h1>Choisissez un exemple ou saisissez un profil fictif. Les calculs restent sur votre appareil.
 <article><form id="form"><nav><h2>Profil du demandeur</h2><select id="profil" aria-label="Profil fictif"><option>Dossier 253</option><option>Profil stable</option><option>Profil intermédiaire</option><option>Salaire hors modèle</option></select></nav><section id="champs"></section><button>Calculer l’avis</button></form>
 <aside aria-live="polite" id="resultat"></aside></article>
-<details><summary>Comment lire la décision ?</summary><p>La régression logistique estime la probabilité d’un impayé dans les 12 mois. En dessous de 5 %, l’avis est favorable. De 5 % inclus à 20 % exclus, le dossier passe en étude. À partir de 20 %, l’avis est défavorable. Ces seuils illustratifs s’appliquent avant arrondi. Sous 4 000 DH, aucun exemple ne permet une estimation.</p></details>
+<details><summary>Comment lire la décision ?</summary><p>La régression logistique estime la probabilité d’un impayé dans les 12 mois. En dessous de 5 %, l’avis est favorable. De 5 % inclus à 20 % exclus, le dossier passe en étude. À partir de 20 %, l’avis est défavorable. Ces seuils illustratifs s’appliquent avant arrondi. Sous 4 000 DH, aucun exemple ne permet une estimation.</p><p>Le modèle additionne la constante et les sept coefficients actifs pour obtenir z. La PD vaut 1 / (1 + exp(−z)). Le score vaut 600 − (20 / ln 2) × z. Une hausse de 20 points divise par deux les cotes de défaut. La décision utilise la PD avant arrondi.</p></details>
+<details><summary>Pourquoi 5 % et 20 % ?</summary><p>Ce scénario pédagogique illustre des seuils déjà fixés. Accepter expose à une perte moyenne de PD × 60 000 × 40 %. Refuser fait perdre une marge de (1 − PD) × 1 500 DH. Un examen supposé parfait coûte 1 200 DH. Le coût d’acceptation atteint 1 200 DH à 5 % et celui du refus à 20 %.</p><p>Ces coûts hypothétiques ne proviennent pas de la banque. Une revue réelle peut se tromper. Une autre politique de risque conduirait à d’autres seuils.</p></details>
 
 </div>
 <div id="dashboard" hidden>
@@ -62,10 +70,13 @@ header nav,.cuts{display:flex;gap:3px;background:#e1ebe8;border-radius:11px;padd
 <p>La précision mesure la part des alertes justifiées. Le rappel mesure la part des défauts repérés. Le score F1 est leur moyenne harmonique. La spécificité mesure la part des dossiers sains correctement identifiés.</p>
 <p>L’AUC évalue le classement des risques sur l’ensemble des seuils. La précision moyenne résume la courbe précision-rappel. Le score de Brier mesure l’erreur quadratique moyenne des probabilités. La PD moyenne sous-estime le taux de défaut de 1,23 point.</p>
 </details>
+<details><summary>Sélection statistique sur les 1 050 dossiers d’apprentissage</summary>
+<p>Le modèle conserve les sept variables dont l’écart de taux atteint 8 points. L’IV mesure la séparation des classes à partir des poids de preuve (WoE). Le test du χ² mesure l’association avec le défaut. Les valeurs p sont corrigées pour huit tests par la méthode de Bonferroni.</p><div id="diagnostic"></div>
+<p>La plus forte corrélation de rang en valeur absolue est de 0,0825 entre âge et note Creditinfo. Ces vérifications descriptives ne prouvent pas de lien causal.</p></details>
 <p><a href="https://github.com/nasjoun/credit-retail/blob/main/Analyse.ipynb">Consulter le notebook et les calculs ↗</a></p>
 </div>
 <footer>Master Finance digitale et IA · Données synthétiques · Aucun octroi réel de crédit.</footer></main>
-<script src="modele.js"></script><script src="calcul.js"></script>
+<script src="modele.js?v=2"></script><script src="calcul.js?v=2"></script>
 <script>
 const el=id=>document.getElementById(id), form=el('form'), profil=el('profil'), zone=el('resultat')
 const exemples=[[4661,63.21,657,3,1,-9346,268],[32000,22,757,0,0,31000,160],[16000,38,610,0,0,13000,80],[3500,25,600,0,0,500,38]]
@@ -76,12 +87,18 @@ const inputs=Object.values(modele.champs).map(([nom,min,max])=>{
  label.append(input);el('champs').append(label);return input
 })
 function afficher(){
+ const num=x=>x.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})
  const r=calculer(inputs.map(i=>i.valueAsNumber))
- zone.innerHTML='<small>Probabilité d’impayé à 12 mois</small><strong>'+(r.p===null?'Non estimée':r.p.toLocaleString('fr-FR',{style:'percent',minimumFractionDigits:2}))+'</strong><output>'+r.avis+'</output>'+(r.p===null?'<p>Aucun salaire inférieur à 4 000 DH dans l’apprentissage.</p>':'<p>Classes utilisées par le modèle</p><ul>'+r.classes.map(([n,c])=>'<li>'+n+'<span>'+c+'</span></li>').join('')+'</ul>')
+ zone.innerHTML='<small>Probabilité d’impayé à 12 mois</small><strong>'+(r.p===null?'Non estimée':r.p.toLocaleString('fr-FR',{style:'percent',minimumFractionDigits:2}))+'</strong><output>'+r.avis+'</output>'+(r.p===null?'<p>Aucun salaire inférieur à 4 000 DH dans l’apprentissage.</p>':`<div class="chiffres"><div><small>Score de crédit</small><b>${num(r.score)} pts</b></div><div><small>Perte attendue</small><b>${num(r.perte)} DH</b></div></div>
+ <small>Scénario fictif · Exposition de 60 000 DH · Perte de 40 % en cas de défaut</small>
+ <details><summary>Décomposition du score</summary><p>Base de ${num(modele.politique.A-modele.politique.B*modele.base)} points. Les contributions sont arrondies à l’affichage.</p>
+ <ul>${r.classes.map(([n,c,v])=>'<li>'+n+'<span>'+c+'</span><em>'+(v>0?'+':'')+num(v)+'</em></li>').join('')}</ul>
+ <p>Logarithme des cotes de défaut z = ${num(r.z)}. Plus le score est élevé, plus le risque estimé est faible.</p></details>`)
 }
 function charger(){inputs.forEach((e,i)=>e.value=exemples[profil.selectedIndex][i]);afficher()}
 profil.onchange=charger
 inputs.forEach(e=>e.oninput=()=>{profil.selectedIndex=-1;zone.textContent='Profil modifié. Recalculez l’avis.'})
 form.onsubmit=e=>{e.preventDefault();afficher();if(innerWidth<781)zone.scrollIntoView({behavior:'smooth'})}
 charger()
+el('diagnostic').innerHTML='<table><thead><tr><th>Variable</th><th>IV</th><th>χ²</th><th>p ajustée</th></tr></thead><tbody>'+modele.diagnostic.map(v=>'<tr><td>'+v.Variable+(v.Retenue?'':' (écartée)')+'</td><td>'+v.IV.toFixed(4).replace('.',',')+'</td><td>'+v.Chi2.toFixed(2).replace('.',',')+'</td><td>'+(v.p_Bonferroni<.0001?'&lt; 0,0001':v.p_Bonferroni.toFixed(4).replace('.',','))+'</td></tr>').join('')+'</tbody></table>'
 </script><script src="performance.js"></script><script src="dashboard.js"></script></html>

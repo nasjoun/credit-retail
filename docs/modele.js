@@ -141,5 +141,96 @@ const modele = {
         -0.5239105319700063
       ]
     ]
-  }
+  },
+  "politique": {
+    "A": 600,
+    "B": 28.85390081777927,
+    "EAD": 60000,
+    "LGD": 0.4,
+    "revue": 1200,
+    "marge": 1500
+  },
+  "diagnostic": [
+    {
+      "Variable": "Âge (ans)",
+      "IV": 0.008241812971526,
+      "Chi2": 0.731108278463205,
+      "ddl": 2,
+      "p": 0.693812075843178,
+      "p_Bonferroni": 1.0,
+      "Minimum_attendu": 13.146666666666667,
+      "Retenue": false
+    },
+    {
+      "Variable": "Salaire mensuel (DH)",
+      "IV": 1.15609750233911,
+      "Chi2": 119.97641467949794,
+      "ddl": 2,
+      "p": 8.86038458970002e-27,
+      "p_Bonferroni": 7.08830767176002e-26,
+      "Minimum_attendu": 13.367619047619048,
+      "Retenue": true
+    },
+    {
+      "Variable": "Endettement (%)",
+      "IV": 0.204920621098436,
+      "Chi2": 19.240195830091537,
+      "ddl": 2,
+      "p": 6.6381117625e-05,
+      "p_Bonferroni": 0.000531048940997,
+      "Minimum_attendu": 32.48,
+      "Retenue": true
+    },
+    {
+      "Variable": "Note Creditinfo",
+      "IV": 0.478512778322353,
+      "Chi2": 42.96197869795459,
+      "ddl": 2,
+      "p": 4.68732e-10,
+      "p_Bonferroni": 3.749858e-09,
+      "Minimum_attendu": 30.16,
+      "Retenue": true
+    },
+    {
+      "Variable": "Retards de 30 jours",
+      "IV": 0.172956798326223,
+      "Chi2": 21.720260366903602,
+      "ddl": 2,
+      "p": 1.9209027955e-05,
+      "p_Bonferroni": 0.00015367222364,
+      "Minimum_attendu": 9.16952380952381,
+      "Retenue": true
+    },
+    {
+      "Variable": "Rejets sur 3 mois",
+      "IV": 0.115506283228395,
+      "Chi2": 13.402830437811378,
+      "ddl": 2,
+      "p": 0.001229171124959,
+      "p_Bonferroni": 0.009833368999671,
+      "Minimum_attendu": 12.373333333333333,
+      "Retenue": true
+    },
+    {
+      "Variable": "Solde moyen sur 3 mois (DH)",
+      "IV": 0.211232631214579,
+      "Chi2": 24.048024484367897,
+      "ddl": 2,
+      "p": 5.998433284e-06,
+      "p_Bonferroni": 4.7987466271e-05,
+      "Minimum_attendu": 18.11809523809524,
+      "Retenue": true
+    },
+    {
+      "Variable": "Ancienneté (mois)",
+      "IV": 0.096979139478989,
+      "Chi2": 10.237829631498483,
+      "ddl": 2,
+      "p": 0.005982511500964,
+      "p_Bonferroni": 0.047860092007708,
+      "Minimum_attendu": 13.92,
+      "Retenue": true
+    }
+  ],
+  "rhoMax": 0.08246529110027513
 };
