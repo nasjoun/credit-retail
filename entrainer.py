@@ -1,4 +1,4 @@
-﻿# %% Données et séparation avant toute sélection
+# %% Données et séparation avant toute sélection
 from pathlib import Path
 import json
 import pandas as pd
@@ -42,8 +42,34 @@ for v,(nom,mini,maxi,bornes,labels) in champs.items():
     print(nom,round(100*ecart,2),'points')
     if ecart>=.08: retenues.append(v)
 table=pd.DataFrame(lignes,columns=['Variable','Classe','Effectif','Défauts','Taux'])
-table.to_csv('classes.csv',index=False,sep=';',decimal=',',encoding='utf-8-sig')
-print(table.to_string(index=False))
+# %% Association et redondance sur le train uniquement
+from scipy.stats import chi2_contingency
+def exporter(df,nom):
+    df.to_csv(nom+'.csv',index=False,encoding='utf-8-sig',sep=';',decimal=',')
+diagnostic=[]
+table['WoE']=np.nan
+table['Contribution_IV']=np.nan
+for v,(nom,*_) in champs.items():
+    t=table.loc[(table.Variable==nom)&(table.Effectif>0)]
+    mauvais=t['Défauts']
+    bons=t.Effectif-mauvais
+    # Lissage symétrique pour le logarithme uniquement
+    b=(bons+.5)/(bons.sum()+.5*len(t))
+    m=(mauvais+.5)/(mauvais.sum()+.5*len(t))
+    w=np.log(b/m)
+    iv=(b-m)*w
+    table.loc[t.index,'WoE']=w
+    table.loc[t.index,'Contribution_IV']=iv
+    chi,pval,ddl,att=chi2_contingency(np.column_stack([bons,mauvais]),correction=False)
+    diagnostic.append([nom,iv.sum(),chi,ddl,pval,min(1,pval*len(champs)),att.min(),v in retenues])
+audit=pd.DataFrame(diagnostic,columns=['Variable','IV','Chi2','ddl','p','p_Bonferroni','Minimum_attendu','Retenue'])
+corr=train[list(champs)].corr(method='spearman')
+paires=corr.where(np.triu(np.ones(corr.shape),1).astype(bool)).stack()
+print(audit.to_string(index=False))
+print('Paire la plus corrélée en valeur absolue',paires.abs().idxmax(),paires.loc[paires.abs().idxmax()])
+exporter(audit,'selection')
+exporter(corr.rename_axis('Variable').reset_index(),'correlations')
+exporter(table,'classes')
 
 # %% Une colonne binaire par classe, une seule régression
 def transformer(d):
@@ -69,4 +95,29 @@ for v in retenues:
     config['champs'][v]=champs[v]+[poids]
     z+=np.array(poids)[groupes(test,v)]
 assert np.allclose(1/(1+np.exp(-z)),p,atol=1e-12,rtol=0)
+# %% Cotes relatives, points et scénario de coûts
+# Le modèle complet est conservé. Pour comparer deux tranches, soustraire leurs poids.
+A,B=600,20/np.log(2)
+EAD,LGD,cout_revue,marge=60000,.40,1200,1500
+perte_defaut=EAD*LGD
+assert np.allclose([cout_revue/perte_defaut,1-cout_revue/marge],seuils)
+grille=[]
+for v,(nom,mini,maxi,bornes,labels,poids) in config['champs'].items():
+    ref=1 if v=='Salaire_Mensuel_DH' else 0
+    for j,(label,beta) in enumerate(zip(labels,poids)):
+        if v=='Salaire_Mensuel_DH' and j==0: continue
+        grille.append([nom,label,labels[ref],beta,np.exp(beta-poids[ref]),-B*beta])
+grille=pd.DataFrame(grille,columns=['Variable','Classe','Référence','Poids','Ratio_cotes','Points'])
+base_points=A-B*config['base']
+exporter(grille,'scorecard')
+score=A-B*z
+assert np.allclose(score, A-B*np.log(p/(1-p)))
+print('Base en points',base_points,'bornes 5 % et 20 %',A-B*np.log(np.array(seuils)/(1-np.array(seuils))))
+print(grille.round(4).to_string(index=False))
+# Les coûts sont une illustration rétrospective, sans estimation sur le test.
+for prob in [.05,.11910825190795708,.20]:
+    print('PD, perte attendue, revue parfaite, marge sacrifiée',prob,prob*perte_defaut,cout_revue,(1-prob)*marge)
+config['politique']=dict(A=A,B=B,EAD=EAD,LGD=LGD,revue=cout_revue,marge=marge)
+config['diagnostic']=json.loads(audit.to_json(orient='records',force_ascii=False,double_precision=15))
+config['rhoMax']=float(paires.abs().max())
 Path('docs/modele.js').write_text('const modele = '+json.dumps(config,ensure_ascii=False,indent=2)+';',encoding='utf8')

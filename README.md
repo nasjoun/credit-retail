@@ -49,6 +49,26 @@ Sur l’ensemble du test, l’**AUC ROC atteint 0,9210**, la précision moyenne 
 - **Sélection.** Sur l’échantillon d’apprentissage, les taux de défaut sont comparés entre tranches comptant au moins 30 dossiers. Le seuil descriptif de 8 points d’écart retient sept variables sur huit. L’âge est écarté avec un écart de 2,34 points.
 - **Classification.** Le salaire, l’endettement, la note Creditinfo, les retards, les rejets de prélèvement, le solde moyen et l’ancienneté professionnelle sont regroupés en classes puis encodés en indicateurs binaires. La régression logistique estime la probabilité de la classe `Defaut_12M = 1`.
 
+### Vérifications statistiques sur les 1 050 dossiers d’apprentissage
+
+Le seuil de 8 points est un choix descriptif. Trois contrôles complémentaires étayent la sélection, sans réentraîner le modèle sur le test.
+
+- **WoE et IV.** Le poids de preuve d’une tranche vaut ln(part des dossiers sains / part des défauts), avec ajout de 0,5 par cellule avant normalisation. L’IV additionne les écarts de parts pondérés par ces poids. Le salaire atteint 1,1561 et l’âge 0,0082. La tranche salariale vide est exclue. Ces poids servent au diagnostic, le modèle conserve ses indicateurs binaires.
+- **χ² de Pearson.** Sur les effectifs bruts, les sept variables retenues ont une valeur p ajustée inférieure à 0,05 après correction de Bonferroni sur huit tests. L’ancienneté est à la limite (0,0479). L’âge ne présente pas d’association détectable (p brute = 0,6938).
+- **Corrélations de Spearman.** Sur les huit variables brutes, le maximum de |ρ| atteint 0,0825 (âge et note Creditinfo). De faibles corrélations par paires n’excluent pas toute redondance.
+
+[Classes et WoE](classes.csv) · [Tests et IV](selection.csv) · [Corrélations](correlations.csv)
+
+### De la probabilité aux points
+
+Avec une colonne par classe, **z = β₀ + Σ βⱼXⱼ = ln(PD / (1 − PD))** et **PD = 1 / (1 + exp(−z))**. Le rapport des cotes entre deux tranches vaut exp(β₂ − β₁), toutes choses égales par ailleurs. Passer de 16 000 à 26 000 DH multiplie les cotes de défaut par 0,1063.
+
+La [grille de points](scorecard.csv) additionne une base de 632,7761 points et les contributions des sept tranches actives. **Score = 600 − (20 / ln 2) × z**. Un gain de 20 points divise les cotes de défaut par deux. Le profil intermédiaire obtient **657,73 points** et une perte attendue illustrative de **2 858,60 DH**. La PD non arrondie reste décisive.
+
+### Pourquoi 5 % et 20 % ?
+
+Ces seuils préexistants sont illustrés a posteriori par un scénario simplifié. Pour une exposition (EAD) de 60 000 DH et une perte en cas de défaut (LGD) de 40 %, le coût attendu d’une acceptation vaut **EL = PD × LGD × EAD**. Un refus sacrifie (1 − PD) × 1 500 DH de marge. Une revue supposée parfaite coûte 1 200 DH. L’acceptation atteint ce coût à 5 %, le refus à 20 %. Aux égalités, la règle choisit la revue puis l’avis défavorable. Ces hypothèses fictives ne constituent pas une optimisation économique. Les coûts réels, la capacité de revue et la tolérance au risque changeraient la politique.
+
 ## Fonctionnement et limites
 
 Le [simulateur](docs/index.html) utilise les [coefficients exportés](docs/modele.js) par Python. Le [calcul JavaScript](docs/calcul.js) s’exécute dans le navigateur, sans transmission ni enregistrement des saisies. GitHub Pages héberge l’interface statique.
