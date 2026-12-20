@@ -41,7 +41,7 @@ header nav,.cuts{display:flex;gap:3px;background:#e1ebe8;border-radius:11px;padd
 #resultat li{gap:6px}#resultat li em{min-width:49px;text-align:right}
 #diagnostic{overflow:auto}#diagnostic td,#diagnostic th{padding:6px;text-align:right;border-bottom:1px solid #ccc}
 #diagnostic td:first-child,#diagnostic th:first-child{text-align:left}
-</style>
+#plis{overflow:auto}#plis th,#plis td{padding:5px;border-bottom:1px solid #dce8e7;text-align:left}</style>
 <header><b>Crédit Retail</b><nav aria-label="Navigation principale"><a href="#simulation">Simulateur</a><a href="#performance">Performances</a></nav></header>
 <main><div id="simulation"><h1>Étude d’une demande de crédit</h1>Choisissez un exemple ou saisissez un profil fictif. Les calculs restent sur votre appareil.
 <article><form id="form"><nav><h2>Profil du demandeur</h2><select id="profil" aria-label="Profil fictif"><option>Dossier 253</option><option>Profil stable</option><option>Profil intermédiaire</option><option>Salaire hors modèle</option></select></nav><section id="champs"></section><button>Calculer l’avis</button></form>
@@ -70,13 +70,17 @@ header nav,.cuts{display:flex;gap:3px;background:#e1ebe8;border-radius:11px;padd
 <p>La précision mesure la part des alertes justifiées. Le rappel mesure la part des défauts repérés. Le score F1 est leur moyenne harmonique. La spécificité mesure la part des dossiers sains correctement identifiés.</p>
 <p>L’AUC évalue le classement des risques sur l’ensemble des seuils. La précision moyenne résume la courbe précision-rappel. Le score de Brier mesure l’erreur quadratique moyenne des probabilités. La PD moyenne sous-estime le taux de défaut de 1,23 point.</p>
 </details>
-<details><summary>Sélection statistique sur les 1 050 dossiers d’apprentissage</summary>
-<p>Le modèle conserve les sept variables dont l’écart de taux atteint 8 points. L’IV mesure la séparation des classes à partir des poids de preuve (WoE). Le test du χ² mesure l’association avec le défaut. Les valeurs p sont corrigées pour huit tests par la méthode de Bonferroni.</p><div id="diagnostic"></div>
-<p>La plus forte corrélation de rang en valeur absolue est de 0,0825 entre âge et note Creditinfo. Ces vérifications descriptives ne prouvent pas de lien causal.</p></details>
+<details><summary>Sélection statistique des 20 variables sur le train</summary>
+<p>Le modèle conserve les sept variables dont l’écart de taux atteint 8 points. L’IV mesure la séparation des classes à partir des poids de preuve (WoE). Le test du χ² mesure l’association avec le défaut. La correction de Bonferroni porte sur les huit candidates du formulaire (p₈) ou sur les vingt variables du fichier (p₂₀). L’ancienneté dépasse le seuil de 5 % dans le second cas. Le tiret indique une variable hors formulaire initial.</p><div id="diagnostic"></div>
+<p>Parmi les huit candidates, la plus forte corrélation de rang en valeur absolue est de 0,0825 entre âge et note Creditinfo. Ces vérifications descriptives ne prouvent pas de lien causal.</p></details>
+<div class="panel"><h2>Validation croisée sur cinq plis</h2>
+<p>Sur les 1 050 dossiers d’apprentissage, chaque pli réserve 210 dossiers et recalcule la sélection sur les 840 autres. L’ancienneté est retenue trois fois sur cinq. Six variables sont toujours retenues et l’âge ne l’est jamais.</p>
+<div id="plis"></div><p>La variante ajoute l’épargne, les crédits externes, le statut professionnel et les incidents de chèques. Son gain reste exploratoire. Seul le modèle à sept entrées alimente le simulateur. Son AUC sur les 450 dossiers de test est de 0,9210.</p>
+<a href="https://github.com/nasjoun/credit-retail/blob/main/audit_20.csv">Audit des 20 variables</a> · <a href="https://github.com/nasjoun/credit-retail/blob/main/validation_5_plis.csv">Résultats par pli</a></div>
 <p><a href="https://github.com/nasjoun/credit-retail/blob/main/Analyse.ipynb">Consulter le notebook et les calculs ↗</a></p>
 </div>
 <footer>Master Finance digitale et IA · Données synthétiques · Aucun octroi réel de crédit.</footer></main>
-<script src="modele.js?v=2"></script><script src="calcul.js?v=2"></script>
+<script src="modele.js?v=3"></script><script src="calcul.js?v=2"></script>
 <script>
 const el=id=>document.getElementById(id), form=el('form'), profil=el('profil'), zone=el('resultat')
 const exemples=[[4661,63.21,657,3,1,-9346,268],[32000,22,757,0,0,31000,160],[16000,38,610,0,0,13000,80],[3500,25,600,0,0,500,38]]
@@ -100,5 +104,8 @@ profil.onchange=charger
 inputs.forEach(e=>e.oninput=()=>{profil.selectedIndex=-1;zone.textContent='Profil modifié. Recalculez l’avis.'})
 form.onsubmit=e=>{e.preventDefault();afficher();if(innerWidth<781)zone.scrollIntoView({behavior:'smooth'})}
 charger()
-el('diagnostic').innerHTML='<table><thead><tr><th>Variable</th><th>IV</th><th>χ²</th><th>p ajustée</th></tr></thead><tbody>'+modele.diagnostic.map(v=>'<tr><td>'+v.Variable+(v.Retenue?'':' (écartée)')+'</td><td>'+v.IV.toFixed(4).replace('.',',')+'</td><td>'+v.Chi2.toFixed(2).replace('.',',')+'</td><td>'+(v.p_Bonferroni<.0001?'&lt; 0,0001':v.p_Bonferroni.toFixed(4).replace('.',','))+'</td></tr>').join('')+'</tbody></table>'
+const decimal=x=>x.toFixed(4).replace('.',',')
+const pval=x=>x===null?'—':x<.0001?'&lt; 0,0001':decimal(x)
+el('diagnostic').innerHTML='<table><thead><tr><th>Variable</th><th>IV</th><th>p₈</th><th>p₂₀</th></tr></thead><tbody>'+modele.audit20.map(v=>'<tr><td>'+v.Variable+' · '+v.Statut+'</td><td>'+decimal(v.IV)+'</td><td>'+pval(v.p_8)+'</td><td>'+pval(v.p_20)+'</td></tr>').join('')+'</tbody></table>'
+el('plis').innerHTML='<table><thead><tr><th>Pli</th><th>AUC initiale</th><th>AUC avec 4 ajouts</th></tr></thead><tbody>'+modele.validation.map(v=>'<tr><td>'+v.Pli+'</td><td>'+decimal(v.AUC)+'</td><td>'+decimal(v.AUC_avec_quatre)+'</td></tr>').join('')+'<tr><th>Moyenne</th><th>0,8838</th><th>0,9217</th></tr></tbody></table>'
 </script><script src="performance.js"></script><script src="dashboard.js"></script></html>
